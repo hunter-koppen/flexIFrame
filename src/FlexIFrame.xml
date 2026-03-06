@@ -56,20 +56,50 @@
             </propertyGroup>
         </propertyGroup>
         <propertyGroup caption="Messages">
-            <property key="messageToSend" type="attribute" required="false">
-                <caption>Message to send</caption>
-                <description>Message to send to the iframe. The message is sent when the value of this attribute changes.</description>
-                <attributeTypes>
-                    <attributeType name="String"/>
-                </attributeTypes>
-            </property>
-            <property key="onMessageReceived" type="action" required="false">
-                <caption>On message received</caption>
-                <description>Action to execute when a message is received from the iframe, note the message is passed as a string to the action.</description>
-                <actionVariables>
-                    <actionVariable key="messageReceived" type="String" caption="Message received" />
-                </actionVariables>
-            </property>
+            <propertyGroup caption="Dynamic">
+                <property key="messageToSend" type="attribute" required="false">
+                    <caption>Message to send</caption>
+                    <description>Message to send to the iframe. The message is sent when the value of this attribute changes.</description>
+                    <attributeTypes>
+                        <attributeType name="String"/>
+                    </attributeTypes>
+                </property>
+                <property key="onMessageReceived" type="action" required="false">
+                    <caption>On message received</caption>
+                    <description>Default action for messages that don't match any handler below. The message is passed as a string.</description>
+                    <actionVariables>
+                        <actionVariable key="messageReceived" type="String" caption="Message received" />
+                    </actionVariables>
+                </property>
+            </propertyGroup>
+            <propertyGroup caption="Static">
+                <property key="messageHandlers" type="object" isList="true" required="false">
+                    <caption>Message handlers</caption>
+                    <description>Configure handlers for specific message types. Each handler gets its own response attribute to avoid conflicts when multiple messages arrive simultaneously. Matches against the "type" field in the JSON message.</description>
+                    <properties>
+                        <propertyGroup caption="Handler">
+                            <property key="eventType" type="string">
+                                <caption>Event type</caption>
+                                <description>The message type to match (e.g. "GetAddress").</description>
+                            </property>
+                            <property key="onEvent" type="action" required="false">
+                                <caption>On event</caption>
+                                <description>Action to execute when this event type is received.</description>
+                                <actionVariables>
+                                    <actionVariable key="eventPayload" type="String" caption="Event payload" />
+                                </actionVariables>
+                            </property>
+                            <property key="responseMessage" type="attribute" required="false">
+                                <caption>Response message</caption>
+                                <description>Attribute for the response. Each handler MUST use a different attribute to avoid conflicts.</description>
+                                <attributeTypes>
+                                    <attributeType name="String"/>
+                                </attributeTypes>
+                            </property>
+                        </propertyGroup>
+                    </properties>
+                </property>
+            </propertyGroup>
         </propertyGroup>
         <propertyGroup caption="Advanced">
             <property key="allow" type="string" required="false">

@@ -14,6 +14,7 @@ export function FlexIFrame(props) {
         title,
         messageToSend,
         onMessageReceived,
+        messageHandlers,
         allow,
         referrerPolicy,
         sandbox,
@@ -23,14 +24,40 @@ export function FlexIFrame(props) {
 
     const handleMessageReceived = useCallback(
         message => {
-            if (onMessageReceived) {
+            let messageType = null;
+            let handled = false;
+
+            // Extract type from message
+            if (typeof message === "object" && message.type) {
+                messageType = message.type;
+            } else if (typeof message === "string") {
+                try {
+                    const parsed = JSON.parse(message);
+                    if (parsed?.type) {
+                        messageType = parsed.type;
+                    }
+                } catch (e) {
+                    // Not JSON, no type to match
+                }
+            }
+
+            // Try matching a specific handler
+            if (messageType && messageHandlers?.length > 0) {
+                const handler = messageHandlers.find(h => h.eventType === messageType);
+                if (handler?.onEvent?.canExecute) {
+                    const value = typeof message === "object" ? JSON.stringify(message) : message;
+                    handler.onEvent.execute({ eventPayload: value });
+                    handled = true;
+                }
+            }
+
+            // Fall through to default handler
+            if (!handled && onMessageReceived?.canExecute) {
                 const value = typeof message === "object" ? JSON.stringify(message) : message;
-                onMessageReceived.execute({
-                    messageReceived: value
-                });
+                onMessageReceived.execute({ messageReceived: value });
             }
         },
-        [onMessageReceived]
+        [messageHandlers, onMessageReceived]
     );
 
     const handleLoad = useCallback(() => {
@@ -49,6 +76,7 @@ export function FlexIFrame(props) {
             width={width?.value || "100%"}
             height={height?.value || "100%"}
             messageToSend={messageToSend}
+            messageHandlers={messageHandlers}
             onMessage={handleMessageReceived}
             classNames={props.class}
             allow={allow}

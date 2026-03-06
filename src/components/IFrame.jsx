@@ -1,4 +1,4 @@
-import { createElement, useRef, useEffect, useCallback } from "react";
+import { createElement, useCallback, useEffect, useRef } from "react";
 
 export function IFrameComponent({
     classNames,
@@ -10,6 +10,7 @@ export function IFrameComponent({
     height,
     title,
     messageToSend,
+    messageHandlers,
     onMessage,
     allow,
     referrerPolicy,
@@ -76,6 +77,53 @@ export function IFrameComponent({
             }
         }
     }, [messageToSend, url, type]);
+
+    // Monitor handler response attributes and send changes to iframe
+    const prevResponsesRef = useRef(null);
+
+    useEffect(() => {
+        if (!messageHandlers?.length || !iframeRef.current) return;
+
+        // Initialize on first run (don't send stored values)
+        if (prevResponsesRef.current === null) {
+            prevResponsesRef.current = new Map();
+            messageHandlers.forEach((handler, index) => {
+                prevResponsesRef.current.set(index, handler.responseMessage?.value);
+            });
+            return;
+        }
+
+        // Detect changes and send responses to iframe
+        messageHandlers.forEach((handler, index) => {
+            const currentValue = handler.responseMessage?.value;
+            const prevValue = prevResponsesRef.current.get(index);
+
+            if (currentValue && currentValue !== prevValue) {
+                prevResponsesRef.current.set(index, currentValue);
+
+                let message = currentValue;
+                try {
+                    const parsed = JSON.parse(currentValue);
+                    if (parsed && typeof parsed === "object") {
+                        message = parsed;
+                    }
+                } catch (e) {
+                    // Not JSON, send as-is
+                }
+
+                if (type === "url" && url) {
+                    try {
+                        const targetOrigin = new URL(url).origin;
+                        iframeRef.current.contentWindow.postMessage(message, targetOrigin);
+                    } catch (error) {
+                        console.error("Invalid URL provided, cannot post response:", url, error);
+                    }
+                } else if (type === "html") {
+                    iframeRef.current.contentWindow.postMessage(message, "*");
+                }
+            }
+        });
+    });
 
     useEffect(() => {
         let expectedOrigin;
