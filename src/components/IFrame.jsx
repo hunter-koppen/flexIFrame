@@ -1,4 +1,4 @@
-import { createElement, useRef, useEffect } from "react";
+import { createElement, useRef, useEffect, useCallback } from "react";
 
 export function IFrameComponent({
     classNames,
@@ -18,6 +18,17 @@ export function IFrameComponent({
     onLoad
 }) {
     const iframeRef = useRef(null);
+
+    // Refs to hold latest callbacks without triggering effect re-runs
+    const onMessageRef = useRef(onMessage);
+    useEffect(() => {
+        onMessageRef.current = onMessage;
+    }, [onMessage]);
+
+    const onLoadRef = useRef(onLoad);
+    useEffect(() => {
+        onLoadRef.current = onLoad;
+    }, [onLoad]);
 
     const buildHtmlWithStylesheet = (rawHtml, href) => {
         if (!rawHtml || !href) {
@@ -86,17 +97,22 @@ export function IFrameComponent({
                 }
 
                 console.log("Received message from iframe:", event.data);
-                onMessage(event.data);
+                onMessageRef.current(event.data);
             }
         };
 
         window.addEventListener("message", handleMessage);
 
-        // eslint-disable-next-line consistent-return
         return () => {
             window.removeEventListener("message", handleMessage);
         };
-    }, [url, onMessage, type]);
+    }, [url, type]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    const handleIframeLoad = useCallback(() => {
+        if (onLoadRef.current) {
+            onLoadRef.current();
+        }
+    }, []);
 
     return (
         <iframe
@@ -110,7 +126,7 @@ export function IFrameComponent({
             {...(referrerPolicy && { referrerPolicy })}
             {...(sandbox && { sandbox })}
             {...(loading && { loading })}
-            onLoad={onLoad}
+            onLoad={handleIframeLoad}
         />
     );
 }

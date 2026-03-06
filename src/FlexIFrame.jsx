@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { createElement, useCallback } from "react";
 
 import { IFrameComponent } from "./components/IFrame";
 import "./ui/FlexIFrame.css";
@@ -21,20 +21,23 @@ export function FlexIFrame(props) {
         onLoad
     } = props;
 
-    const handleMessageReceived = message => {
-        if (onMessageReceived) {
-            const value = typeof message === "object" ? JSON.stringify(message) : message;
-            onMessageReceived.execute({
-                messageReceived: value
-            });
-        }
-    };
+    const handleMessageReceived = useCallback(
+        message => {
+            if (onMessageReceived) {
+                const value = typeof message === "object" ? JSON.stringify(message) : message;
+                onMessageReceived.execute({
+                    messageReceived: value
+                });
+            }
+        },
+        [onMessageReceived]
+    );
 
-    const handleLoad = () => {
+    const handleLoad = useCallback(() => {
         if (onLoad) {
             onLoad.execute();
         }
-    };
+    }, [onLoad]);
 
     return (
         <IFrameComponent
