@@ -71,6 +71,22 @@
                         <actionVariable key="messageReceived" type="String" caption="Message received" />
                     </actionVariables>
                 </property>
+                <property key="timerInterval" type="expression" defaultValue="" required="false">
+                    <caption>Timer interval (ms)</caption>
+                    <description>Interval in milliseconds at which to execute the On timer action. Set to 0 or leave empty to disable the timer.</description>
+                    <returnType type="Integer" />
+                </property>
+                <property key="onTimer" type="action" required="false">
+                    <caption>On timer</caption>
+                    <description>Action executed on each timer tick. Use this microflow/nanoflow to compute the message and set the Timer response attribute.</description>
+                </property>
+                <property key="timerResponse" type="attribute" required="false">
+                    <caption>Timer response</caption>
+                    <description>Attribute set by the On timer action. When its value changes, the widget sends it to the iframe. The value is not cleared after sending — ensure each tick produces a distinct value (e.g. include a timestamp) so every send is triggered.</description>
+                    <attributeTypes>
+                        <attributeType name="String"/>
+                    </attributeTypes>
+                </property>
             </propertyGroup>
             <propertyGroup caption="Static">
                 <property key="messageHandlers" type="object" isList="true" required="false">

@@ -15,6 +15,9 @@ export function FlexIFrame(props) {
         messageToSend,
         onMessageReceived,
         messageHandlers,
+        timerInterval,
+        onTimer,
+        timerResponse,
         allow,
         referrerPolicy,
         sandbox,
@@ -60,6 +63,12 @@ export function FlexIFrame(props) {
         [messageHandlers, onMessageReceived]
     );
 
+    const handleTimer = useCallback(() => {
+        if (onTimer?.canExecute) {
+            onTimer.execute();
+        }
+    }, [onTimer]);
+
     const handleLoad = useCallback(() => {
         if (onLoad) {
             onLoad.execute();
@@ -77,6 +86,9 @@ export function FlexIFrame(props) {
             height={height?.value || "100%"}
             messageToSend={messageToSend}
             messageHandlers={messageHandlers}
+            timerInterval={timerInterval?.value}
+            onTimer={handleTimer}
+            timerResponse={timerResponse}
             onMessage={handleMessageReceived}
             classNames={props.class}
             allow={allow}

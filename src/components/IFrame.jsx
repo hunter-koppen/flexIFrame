@@ -11,6 +11,9 @@ export function IFrameComponent({
     title,
     messageToSend,
     messageHandlers,
+    timerInterval,
+    onTimer,
+    timerResponse,
     onMessage,
     allow,
     referrerPolicy,
@@ -30,6 +33,56 @@ export function IFrameComponent({
     useEffect(() => {
         onLoadRef.current = onLoad;
     }, [onLoad]);
+
+    const onTimerRef = useRef(onTimer);
+    useEffect(() => {
+        onTimerRef.current = onTimer;
+    }, [onTimer]);
+
+    useEffect(() => {
+        if (!timerInterval || timerInterval <= 0) return;
+
+        const intervalId = setInterval(() => {
+            if (onTimerRef.current) onTimerRef.current();
+        }, timerInterval);
+
+        return () => clearInterval(intervalId);
+    }, [timerInterval]);
+
+    const prevTimerResponseRef = useRef(undefined);
+
+    useEffect(() => {
+        // Initialize on first run — don't send the value already stored in the attribute
+        if (prevTimerResponseRef.current === undefined) {
+            prevTimerResponseRef.current = timerResponse?.value ?? null;
+            return;
+        }
+
+        const current = timerResponse?.value;
+        if (!current || current === prevTimerResponseRef.current || !iframeRef.current) return;
+        prevTimerResponseRef.current = current;
+
+        let message = current;
+        try {
+            const parsed = JSON.parse(current);
+            if (parsed && typeof parsed === "object") {
+                message = parsed;
+            }
+        } catch (e) {
+            // Not JSON, send as-is
+        }
+
+        if (type === "url" && url) {
+            try {
+                const targetOrigin = new URL(url).origin;
+                iframeRef.current.contentWindow.postMessage(message, targetOrigin);
+            } catch (error) {
+                console.error("Invalid URL provided, cannot post timer response:", url, error);
+            }
+        } else if (type === "html") {
+            iframeRef.current.contentWindow.postMessage(message, "*");
+        }
+    });
 
     const buildHtmlWithStylesheet = (rawHtml, href) => {
         if (!rawHtml || !href) {
