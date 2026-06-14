@@ -40,12 +40,12 @@ export function IFrameComponent({
     }, [onTimer]);
 
     useEffect(() => {
-        if (!timerInterval || timerInterval <= 0) return;
-
-        const intervalId = setInterval(() => {
-            if (onTimerRef.current) onTimerRef.current();
-        }, timerInterval);
-
+        let intervalId;
+        if (timerInterval && timerInterval > 0) {
+            intervalId = setInterval(() => {
+                if (onTimerRef.current) onTimerRef.current();
+            }, timerInterval);
+        }
         return () => clearInterval(intervalId);
     }, [timerInterval]);
 
