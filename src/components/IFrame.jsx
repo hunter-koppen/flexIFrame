@@ -215,12 +215,20 @@ export function IFrameComponent({
         }
     }, []);
 
+    const src = type === "url" ? url : undefined;
+    const srcDoc = type === "html" ? buildHtmlWithStylesheet(html, additionalStylesheet) : undefined;
+
+    // Changing src or srcDoc of a mounted iframe navigates it, and that navigation adds an entry to the page's
+    // session history. The Mendix React client closes a page with history.back(), which then steps back inside
+    // the iframe instead of closing the page. A new iframe element loads its first document without a history
+    // entry, so the key remounts the iframe whenever its content changes.
     return (
         <iframe
+            key={src ?? srcDoc ?? ""}
             ref={iframeRef}
             className={classNames ? `flex-iframe ${classNames}` : "flex-iframe"}
-            src={type === "url" ? url : undefined}
-            srcDoc={type === "html" ? buildHtmlWithStylesheet(html, additionalStylesheet) : undefined}
+            src={src}
+            srcDoc={srcDoc}
             title={title}
             style={{ width, height }}
             {...(allow && { allow })}
